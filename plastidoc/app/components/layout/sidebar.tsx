@@ -47,6 +47,11 @@ const adminMenu = [
     icon: ClipboardList,
   },
   {
+    title: "Opções",
+    href: "/admin/options",
+    icon: ClipboardList,
+  },
+  {
     title: "Médicos",
     href: "/admin/users",
     icon: Users,
