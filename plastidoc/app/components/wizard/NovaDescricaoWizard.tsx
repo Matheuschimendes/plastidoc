@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, ArrowRight, Copy, Save } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, Save } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/app/components/ui/button";
@@ -11,9 +11,15 @@ import { Stepper } from "@/app/components/wizard/Stepper";
 import { SurgeryCard } from "@/app/components/surgery/SurgeryCard";
 import { useDescription } from "@/app/providers/DescriptionProvider";
 import { surgeryOptions } from "@/lib/surgeries";
+import type { SurgicalDocument } from "@/lib/surgical-document";
+import { DescriptionDocument } from "@/app/components/documents/DescriptionDocument";
+import { DocumentActions } from "@/app/components/documents/DocumentActions";
+import { DocumentMetadataForm } from "@/app/components/documents/DocumentMetadataForm";
+import { DocumentWorkspace } from "@/app/components/documents/DocumentWorkspace";
+import documentStyles from "@/app/components/documents/document.module.css";
 
 const steps = [
-  "Início",
+  "Identificação",
   "Tipo de cirurgia",
   "Técnica utilizada",
   "Solução aplicada",
@@ -121,12 +127,15 @@ const dressingOptions: Option[] = [
 
 export function NovaDescricaoWizard() {
   const [step, setStep] = useState(0);
+  const [editedContent, setEditedContent] = useState<string | null>(null);
+  const [completedDocument, setCompletedDocument] = useState<SurgicalDocument | null>(null);
 
   const {
     data,
     updateField,
     generateDescription,
     createDescriptionPayload,
+    resetDescription,
   } = useDescription();
 
   const {
@@ -137,6 +146,7 @@ export function NovaDescricaoWizard() {
     selectedClosure,
     selectedDressing,
     observations,
+    documentMetadata,
   } = data;
 
   const selectedSurgeryText =
@@ -157,7 +167,7 @@ export function NovaDescricaoWizard() {
   const selectedDressingText =
     dressingOptions.find((item) => item.id === selectedDressing)?.text ?? "";
 
-  const preview = useMemo(() => {
+  const generatedContent = useMemo(() => {
     return generateDescription([
       selectedSurgeryText,
       selectedTechniqueText,
@@ -165,7 +175,6 @@ export function NovaDescricaoWizard() {
       selectedMaterialText,
       selectedClosureText,
       selectedDressingText,
-      observations,
     ]);
   }, [
     generateDescription,
@@ -175,8 +184,23 @@ export function NovaDescricaoWizard() {
     selectedMaterialText,
     selectedClosureText,
     selectedDressingText,
-    observations,
   ]);
+
+  const preview = editedContent ?? generatedContent;
+  const document = useMemo<SurgicalDocument>(() => ({
+    id: "preview",
+    title: surgeryOptions.find((item) => item.id === selectedSurgery)?.label ?? "Procedimento não selecionado",
+    status: "Rascunho",
+    createdAt: null,
+    metadata: documentMetadata,
+    content: preview,
+    observations,
+  }), [selectedSurgery, documentMetadata, preview, observations]);
+
+  function chooseField(field: "selectedSurgery" | "selectedTechnique" | "selectedSolution" | "selectedMaterial" | "selectedClosure" | "selectedDressing", value: string) {
+    updateField(field, value);
+    setEditedContent(null);
+  }
 
   const canGoNext =
     step === 0 ||
@@ -208,31 +232,19 @@ export function NovaDescricaoWizard() {
     }
   }
 
-  async function copyText() {
-    if (!preview) return;
-
-    await navigator.clipboard.writeText(preview);
-
-    toast.success("Texto copiado", {
-      description: "A descrição foi copiada para a área de transferência.",
-    });
-  }
-
   function handleSave(status: "Rascunho" | "Finalizada") {
-    const generatedDescription = createDescriptionPayload(status, preview);
-
-    console.log("Descrição gerada:", generatedDescription);
-
-    if (status === "Rascunho") {
-      toast.success("Rascunho salvo", {
-        description: "Você poderá continuar esta descrição posteriormente.",
-      });
-
-      return;
-    }
-
-    toast.success("Descrição finalizada", {
-      description: "A descrição foi gerada com sucesso.",
+    const payload = createDescriptionPayload(status, preview);
+    setCompletedDocument({
+      id: payload.id,
+      title: document.title,
+      status,
+      createdAt: payload.createdAt,
+      metadata: payload.metadata,
+      content: payload.content,
+      observations: payload.observations,
+    });
+    toast.success(status === "Rascunho" ? "Rascunho preparado" : "Documento preparado", {
+      description: "Confira a versão final e baixe o PDF para guardar uma cópia.",
     });
   }
 
@@ -271,21 +283,33 @@ export function NovaDescricaoWizard() {
     );
   }
 
+  if (completedDocument) {
+    return <DocumentWorkspace
+      initialDocument={completedDocument}
+      onBack={(current) => {
+        updateField("documentMetadata", current.metadata);
+        updateField("observations", current.observations);
+        setEditedContent(current.content);
+        setCompletedDocument(null);
+      }}
+      onNew={() => {
+        resetDescription();
+        setEditedContent(null);
+        setCompletedDocument(null);
+        setStep(0);
+      }}
+    />;
+  }
+
   return (
-    <section className="w-full rounded-3xl border border-[var(--border)] bg-white p-8 shadow-sm">
+    <section className="w-full rounded-3xl border border-[var(--border)] bg-white p-4 shadow-sm sm:p-6 lg:p-8">
       <Stepper steps={steps} currentStep={step} />
 
       {step === 0 && (
-        <div className="flex min-h-[420px] flex-col justify-center">
-          <div className="mb-16 text-center">
-            <h1 className="text-2xl font-bold text-[var(--primary-dark)]">
-              Nova descrição cirúrgica
-            </h1>
-
-            <p className="mt-2 text-sm text-[var(--muted)]">
-              Preencha os passos para gerar sua descrição
-            </p>
-          </div>
+        <div className="mt-8">
+          <h1 className="mb-3 text-2xl font-medium text-primary-dark">Nova descrição cirúrgica</h1>
+          <p className="mb-7 text-sm leading-7 text-muted">Identifique o documento antes de escolher as etapas do procedimento.</p>
+          <DocumentMetadataForm value={documentMetadata} onChange={(field, value) => updateField("documentMetadata", { ...documentMetadata, [field]: value })} />
         </div>
       )}
 
@@ -301,14 +325,14 @@ export function NovaDescricaoWizard() {
             </p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
             {surgeryOptions.map((item) => (
               <SurgeryCard
                 key={item.id}
                 label={item.label}
                 icon={item.icon}
                 active={selectedSurgery === item.id}
-                onClick={() => updateField("selectedSurgery", item.id)}
+                onClick={() => chooseField("selectedSurgery", item.id)}
               />
             ))}
           </div>
@@ -318,7 +342,7 @@ export function NovaDescricaoWizard() {
       {step >= 2 && step <= 7 && (
         <div className="mt-8 grid gap-6 xl:grid-cols-[1fr_380px]">
           <Card className="rounded-2xl border-[var(--border)] shadow-sm">
-            <CardContent className="p-6">
+            <CardContent className="p-4 sm:p-6">
               <h2 className="text-xl font-bold text-[var(--primary-dark)]">
                 {step}. {steps[step]}
               </h2>
@@ -334,44 +358,38 @@ export function NovaDescricaoWizard() {
                   renderOptionList(
                     techniqueOptions,
                     selectedTechnique,
-                    (value) => updateField("selectedTechnique", value),
+                    (value) => chooseField("selectedTechnique", value),
                   )}
 
                 {step === 3 &&
                   renderOptionList(solutionOptions, selectedSolution, (value) =>
-                    updateField("selectedSolution", value),
+                    chooseField("selectedSolution", value),
                   )}
 
                 {step === 4 &&
                   renderOptionList(materialOptions, selectedMaterial, (value) =>
-                    updateField("selectedMaterial", value),
+                    chooseField("selectedMaterial", value),
                   )}
 
                 {step === 5 &&
                   renderOptionList(closureOptions, selectedClosure, (value) =>
-                    updateField("selectedClosure", value),
+                    chooseField("selectedClosure", value),
                   )}
 
                 {step === 6 &&
                   renderOptionList(dressingOptions, selectedDressing, (value) =>
-                    updateField("selectedDressing", value),
+                    chooseField("selectedDressing", value),
                   )}
 
                 {step === 7 && (
-                  <div className="space-y-4">
-                    <Textarea
-                      placeholder="Adicione observações finais, se necessário..."
-                      value={observations}
-                      onChange={(event) =>
-                        updateField("observations", event.target.value)
-                      }
-                      className="min-h-32 rounded-2xl border-[var(--border)]"
-                    />
-
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--brand-light)] p-5">
-                      <p className="whitespace-pre-line text-sm leading-7 text-[var(--muted)]">
-                        {preview || "Nenhuma descrição gerada ainda."}
-                      </p>
+                  <div className="space-y-5">
+                    <div>
+                      <label htmlFor="wizard-description-content" className="mb-2 block text-sm font-medium text-primary-dark">Descrição do procedimento</label>
+                      <Textarea id="wizard-description-content" rows={12} value={preview} onChange={(event) => setEditedContent(event.target.value)} className="min-h-64 rounded-xl border-border leading-7" />
+                    </div>
+                    <div>
+                      <label htmlFor="wizard-observations" className="mb-2 block text-sm font-medium text-primary-dark">Observações complementares</label>
+                      <Textarea id="wizard-observations" placeholder="Adicione observações finais, se necessário..." value={observations} onChange={(event) => updateField("observations", event.target.value)} className="min-h-32 rounded-xl border-border" />
                     </div>
                   </div>
                 )}
@@ -379,39 +397,21 @@ export function NovaDescricaoWizard() {
             </CardContent>
           </Card>
 
-          <Card className="rounded-2xl border-[var(--border)] shadow-sm">
-            <CardContent className="p-6">
-              <h3 className="font-bold text-[var(--primary-dark)]">
-                Prévia da descrição
-              </h3>
-
-              <p className="mt-6 min-h-[280px] whitespace-pre-line text-sm leading-7 text-[var(--muted)]">
-                {preview ||
-                  "A descrição será montada conforme as opções forem selecionadas."}
-              </p>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={copyText}
-                disabled={!preview}
-                className="mt-6 w-full rounded-xl border-[var(--brand-border)] text-[var(--brand)]"
-              >
-                <Copy size={16} className="mr-2" />
-                Copiar descrição
-              </Button>
-            </CardContent>
-          </Card>
+          <aside className={documentStyles.previewWrapper} aria-label="Prévia da descrição">
+            <div className={documentStyles.previewHeading}><FileText size={18} aria-hidden="true" /><h3>Prévia da descrição</h3></div>
+            <DescriptionDocument document={document} compact />
+            <div className={documentStyles.previewActions}><DocumentActions document={document} /></div>
+          </aside>
         </div>
       )}
 
-      <div className="mt-8 flex items-center justify-between border-t border-[var(--border)] pt-6">
+      <div className="mt-6 flex flex-col gap-3 border-t border-[var(--border)] pt-5 sm:mt-8 sm:flex-row sm:items-center sm:justify-between sm:pt-6">
         <Button
           type="button"
           variant="outline"
           onClick={previousStep}
           disabled={step === 0}
-          className="rounded-xl"
+          className="min-h-11 w-full rounded-xl sm:w-auto"
         >
           <ArrowLeft size={16} className="mr-2" />
           Voltar
@@ -422,29 +422,29 @@ export function NovaDescricaoWizard() {
             type="button"
             onClick={nextStep}
             disabled={!canGoNext}
-            className="rounded-xl bg-[var(--brand)] px-8 text-white hover:bg-[var(--brand-hover)]"
+            className="min-h-11 w-full rounded-xl bg-[var(--brand)] px-5 text-white hover:bg-[var(--brand-hover)] sm:w-auto sm:px-8"
           >
             Próximo
             <ArrowRight size={16} className="ml-2" />
           </Button>
         ) : (
-          <div className="flex flex-col gap-3 md:flex-row">
+          <div className="flex w-full flex-col gap-3 sm:w-auto md:flex-row">
             <Button
               type="button"
               variant="outline"
               onClick={() => handleSave("Rascunho")}
               disabled={!preview}
-              className="rounded-xl border-[var(--brand-border)] text-[var(--brand)]"
+              className="min-h-11 w-full rounded-xl border-[var(--brand-border)] text-[var(--brand)] sm:w-auto"
             >
               <Save size={16} className="mr-2" />
-              Salvar rascunho
+              Gerar rascunho
             </Button>
 
             <Button
               type="button"
               onClick={() => handleSave("Finalizada")}
               disabled={!preview}
-              className="rounded-xl bg-[var(--brand)] px-8 text-white hover:bg-[var(--brand-hover)]"
+              className="min-h-11 w-full rounded-xl bg-[var(--brand)] px-5 text-white hover:bg-[var(--brand-hover)] sm:w-auto sm:px-8"
             >
               Finalizar descrição
             </Button>

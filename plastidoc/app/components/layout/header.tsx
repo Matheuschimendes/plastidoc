@@ -1,29 +1,25 @@
-import { Bell, Search } from "lucide-react";
+"use client";
 
-export function Header() {
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ChevronRight, Menu } from "lucide-react";
+import { adminNavigation, isNavigationActive, mainNavigation } from "./navigation";
+import styles from "./app-shell.module.css";
+
+export function Header({ onOpenMenu, menuOpen }: { onOpenMenu: () => void; menuOpen: boolean }) {
+  const pathname = usePathname();
+  const current = [...mainNavigation, ...adminNavigation].find((item) => isNavigationActive(pathname, item.href));
+  const title = current?.title ?? (pathname === "/profile" ? "Meu perfil" : "Administração");
+
   return (
-    <header className="sticky top-0 z-20 flex h-20 items-center justify-between border-b border-[var(--border)] bg-[var(--background)]/80 px-8 backdrop-blur-xl">
-      <div>
-        <p className="text-sm text-[var(--muted)]">Bem-vindo de volta</p>
-        <h1 className="text-xl font-bold text-[var(--primary-dark)]">
-          PlastiDoc
-        </h1>
+    <header className={styles.header}>
+      <div className={styles.headerLeading}>
+        <button type="button" className={styles.menuButton} onClick={onOpenMenu} aria-label="Abrir menu de navegação" aria-expanded={menuOpen} aria-controls="app-navigation"><Menu size={18} aria-hidden="true" /></button>
+        <div className={styles.breadcrumbs}><span>Área médica</span><ChevronRight size={12} aria-hidden="true" /><strong>{title}</strong></div>
       </div>
-
-      <div className="flex items-center gap-4">
-        <div className="hidden h-11 w-80 items-center gap-3 rounded-xl border border-[var(--border)] bg-white px-4 md:flex">
-          <Search size={18} className="text-[var(--muted)]" />
-          <input
-            placeholder="Pesquisar..."
-            className="w-full bg-transparent text-sm outline-none"
-          />
-        </div>
-
-        <button className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-white text-[var(--muted)]">
-          <Bell size={18} />
-        </button>
-
-        <div className="h-11 w-11 rounded-full bg-[var(--brand-light)]" />
+      <div className={styles.headerTrailing}>
+        <span className={styles.demoBadge}><span />Demonstração</span>
+        <Link href="/profile" className={styles.headerProfile} aria-label="Abrir meu perfil"><span className={styles.accountAvatar}>GA</span><span>Dr. Gabriel</span></Link>
       </div>
     </header>
   );
