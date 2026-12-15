@@ -1,27 +1,21 @@
 // app/(private)/layout.tsx
 
 import { DescriptionProvider } from "@/app/providers/DescriptionProvider";
-import { Header } from "../components/layout/header";
-import { Sidebar } from "../components/layout/sidebar";
+import { AppShell } from "@/app/components/layout/AppShell";
+import { getSession } from "@/lib/auth";
+import { redirect } from "next/navigation";
 
-export default function PrivateLayout({
+export default async function PrivateLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const session = await getSession();
+  if (!session) redirect("/login");
+
   return (
     <DescriptionProvider>
-      <div className="flex min-h-screen bg-[var(--background)]">
-        <Sidebar />
-
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Header />
-
-          <main className="flex-1 p-8">
-            {children}
-          </main>
-        </div>
-      </div>
+      <AppShell email={session.email}>{children}</AppShell>
     </DescriptionProvider>
   );
 }

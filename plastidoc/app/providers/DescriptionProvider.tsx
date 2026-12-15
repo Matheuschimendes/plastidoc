@@ -7,10 +7,12 @@ import {
   useMemo,
   useState,
 } from "react";
+import { emptyDocumentMetadata, type DocumentMetadata } from "@/lib/surgical-document";
 
 type DescriptionStatus = "Rascunho" | "Finalizada";
 
 type DescriptionData = {
+  documentMetadata: DocumentMetadata;
   selectedSurgery: string;
   selectedTechnique: string;
   selectedSolution: string;
@@ -39,10 +41,13 @@ type DescriptionContextValue = {
     surgeryId: string;
     content: string;
     createdAt: string;
+    metadata: DocumentMetadata;
+    observations: string;
   };
 };
 
 const initialData: DescriptionData = {
+  documentMetadata: { ...emptyDocumentMetadata },
   selectedSurgery: "",
   selectedTechnique: "",
   selectedSolution: "",
@@ -87,11 +92,13 @@ export function DescriptionProvider({
     return {
       id: crypto.randomUUID(),
       doctorId: "doctor-demo-id",
-      doctorName: "Dr. Gabriel",
+      doctorName: data.documentMetadata.surgeonName,
       status,
       surgeryId: data.selectedSurgery,
       content,
       createdAt: new Date().toISOString(),
+      metadata: { ...data.documentMetadata },
+      observations: data.observations,
     };
   }
 

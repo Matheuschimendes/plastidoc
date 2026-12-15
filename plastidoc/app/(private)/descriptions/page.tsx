@@ -1,28 +1,13 @@
-import { Calendar, MoreHorizontal, Search } from "lucide-react";
+import Link from "next/link";
+import { demoDescriptions, formatDescriptionDate, formatDescriptionTime } from "@/lib/demo-descriptions";
+import { ArrowUpRight, Calendar, Search } from "lucide-react";
 
-import { Button } from "@/app/components/ui/button";
 import { Input } from "@/app/components/ui/input";
 
-const descriptions = [
-  {
-    id: "1",
-    title: "Mamoplastia de aumento",
-    date: "20/04/2024 • 14:30",
-    status: "Finalizada",
-  },
-  {
-    id: "2",
-    title: "Lipoaspiração HD",
-    date: "18/04/2024 • 10:15",
-    status: "Finalizada",
-  },
-  {
-    id: "3",
-    title: "Abdominoplastia",
-    date: "15/04/2024 • 16:45",
-    status: "Rascunho",
-  },
-];
+const descriptions = demoDescriptions.map((item) => ({
+  ...item,
+  date: `${formatDescriptionDate(item.createdAt)} • ${formatDescriptionTime(item.createdAt)}`,
+}));
 
 export default function DescriptionsPage() {
   return (
@@ -68,11 +53,11 @@ export default function DescriptionsPage() {
         {descriptions.map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between rounded-2xl border border-[var(--border)] bg-white px-6 py-5 shadow-sm"
+            className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-white px-4 py-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6"
           >
             <div>
               <h3 className="font-bold text-[var(--primary-dark)]">
-                {item.title}
+                <Link href={`/descriptions/${item.id}`}>{item.title}</Link>
               </h3>
 
               <p className="mt-1 text-sm text-[var(--muted)]">
@@ -80,7 +65,7 @@ export default function DescriptionsPage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-6">
+            <div className="flex items-center justify-between gap-3 sm:justify-start sm:gap-6">
               <span
                 className={`rounded-lg px-4 py-2 text-sm font-semibold ${
                   item.status === "Finalizada"
@@ -91,9 +76,9 @@ export default function DescriptionsPage() {
                 {item.status}
               </span>
 
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal size={20} />
-              </Button>
+              <Link href={`/descriptions/${item.id}`} aria-label={`Abrir descrição: ${item.title}`} className="flex size-11 shrink-0 items-center justify-center rounded-lg text-brand transition hover:bg-brand-light">
+                <ArrowUpRight size={20} aria-hidden="true" />
+              </Link>
             </div>
           </div>
         ))}

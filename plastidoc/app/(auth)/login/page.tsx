@@ -1,106 +1,43 @@
-import { Button } from "@/app/components/ui/button";
-import { Input } from "@/app/components/ui/input";
-import { Label } from "@/app/components/ui/label";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { ArrowLeft, Check, FileText, LockKeyhole } from "lucide-react";
+import { Brand } from "@/app/components/brand";
+import { LoginForm } from "@/app/components/auth/LoginForm";
+import { getSession } from "@/lib/auth";
 
-export default function LoginPage() {
+export default async function LoginPage() {
+  if (await getSession()) redirect("/dashboard");
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--background)] p-6">
-      <section className="grid min-h-[680px] w-full max-w-6xl grid-cols-1 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] shadow-sm lg:grid-cols-2">
-        <div className="relative hidden flex-col justify-center px-24 lg:flex">
-          <div className="mb-10 flex items-center gap-4">
-            <div className="text-5xl font-light text-[#7C3AED]">♧</div>
-
-            <h1 className="font-serif text-5xl text-[var(--primary-dark)]">
-              PlastiDoc
-            </h1>
-          </div>
-
-          <p className="max-w-xs text-xl leading-relaxed text-[var(--muted)]">
-            Descrições cirúrgicas inteligentes para sua prática.
-          </p>
-
-          <div className="absolute right-12 top-40 h-[470px] w-[220px]">
-            <div className="absolute left-24 top-0 h-[180px] w-[80px] rounded-full border-l border-[var(--primary-dark)]" />
-            <div className="absolute left-20 top-[110px] h-[260px] w-[120px] rounded-full border-l border-[var(--primary-dark)]" />
-            <div className="absolute left-[72px] top-48 h-[250px] w-[140px] rounded-full border-r border-[var(--primary-dark)]" />
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center px-6 py-12">
-          <div className="w-full max-w-md rounded-3xl border border-[#EEF0F5] bg-[var(--card)] p-10 shadow-[0_20px_60px_rgba(28,30,90,0.08)]">
-            <div className="mb-10 text-center">
-              <h2 className="text-2xl font-bold text-[var(--foreground)]">
-                Bem-vindo de volta
-              </h2>
-
-              <p className="mt-2 text-sm text-[var(--muted)]">
-                Faça login para continuar
-              </p>
+    <main className="flex min-h-screen items-center justify-center bg-[#fcfbf9] p-5 sm:p-10">
+      <div className="grid w-full max-w-5xl overflow-hidden rounded-2xl border border-[#e7e1eb] bg-white lg:min-h-[660px] lg:grid-cols-[0.95fr_1.05fr]">
+        <section className="relative hidden flex-col bg-[#2e2441] p-12 text-white lg:flex">
+          <Link href="/" aria-label="PlastiDoc — início"><Brand light /></Link>
+          <div className="my-auto py-14">
+            <span className="text-[9px] tracking-[0.2em] text-[#b8a7cc]">MAIS FLUIDEZ NA SUA PRÁTICA</span>
+            <h2 className="mt-6 text-[43px] leading-[1.12] font-medium tracking-[-1.8px]">Seu conhecimento.<br /><em className="font-serif font-normal text-[#d3bce9]">Bem documentado.</em></h2>
+            <p className="mt-7 max-w-xs text-sm leading-7 text-[#b5a6c2]">Um caminho mais simples entre o procedimento realizado e uma descrição organizada.</p>
+            <div className="mt-9 space-y-3.5">
+              {["Escolha o procedimento", "Personalize os detalhes", "Revise com tranquilidade"].map((item) => <p key={item} className="flex items-center gap-3 text-xs text-[#d4c9de]"><Check size={14} className="text-[#aa8dcd]" aria-hidden="true" />{item}</p>)}
             </div>
-
-            <form className="space-y-5">
-              <div>
-                <Label className="mb-2 block text-sm font-semibold text-[var(--foreground)]">
-                  E-mail
-                </Label>
-
-                <Input
-                  type="email"
-                  placeholder="seu@email.com"
-                  className="h-12 rounded-xl border-[var(--input-border)] px-4 text-sm focus-visible:ring-0 focus-visible:border-[var(--brand)]"
-                />
-              </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between">
-                  <Label className="text-sm font-semibold text-[var(--foreground)]">
-                    Senha
-                  </Label>
-
-                  <a
-                    href="#"
-                    className="text-xs font-medium text-[var(--brand)]"
-                  >
-                    Esqueci minha senha
-                  </a>
-                </div>
-
-                <Input
-                  type="password"
-                  placeholder="********"
-                  className="h-12 rounded-xl border-[var(--input-border)] px-4 text-sm focus-visible:ring-0 focus-visible:border-[var(--brand)]"
-                />
-              </div>
-
-              <Button
-                type="button"
-                className="h-12 w-full rounded-xl bg-[var(--brand)] font-semibold text-white shadow-sm transition hover:bg-[var(--brand-hover)]"
-              >
-                Entrar
-              </Button>
-
-              <div className="flex items-center gap-4">
-                <div className="h-px flex-1 bg-[var(--border)]" />
-                <span className="text-sm text-[var(--muted)]">ou</span>
-                <div className="h-px flex-1 bg-[var(--border)]" />
-              </div>
-
-              <Button
-                type="button"
-                variant="outline"
-                className="h-12 w-full rounded-xl border-[var(--brand-border)] font-semibold text-[var(--brand)] transition hover:bg-[var(--brand-light)]"
-              >
-                Entrar com 2FAs
-              </Button>
-            </form>
-
-            <p className="mt-10 text-center text-sm leading-relaxed text-[var(--muted)]">
-              Segurança e praticidade para <br />
-              seu dia a dia cirúrgico.
-            </p>
           </div>
-        </div>
-      </section>
+          <div className="flex items-center gap-3 border-t border-white/10 pt-6"><FileText size={19} strokeWidth={1.3} className="text-[#ab92c6]" aria-hidden="true" /><p className="text-[10px] text-[#ac9bbd]">Feito para a sua prática.<br />Pensado para o seu tempo.</p></div>
+        </section>
+        <section className="flex flex-col px-6 py-7 sm:px-12 sm:py-9">
+          <Link href="/" className="mb-10 inline-flex w-fit items-center gap-2 text-xs text-muted transition hover:text-brand"><ArrowLeft size={15} aria-hidden="true" />Voltar para o início</Link>
+          <div className="my-auto w-full max-w-sm self-center py-2">
+            <div className="mb-8 lg:hidden"><Brand /></div>
+            <div className="mb-8">
+              <span className="text-[9px] font-medium tracking-[0.17em] text-[#9782b2]">SEU ESPAÇO DE TRABALHO</span>
+              <h1 className="mt-4 text-[29px] leading-tight font-medium tracking-[-1px] text-primary-dark">Bem-vindo de volta.</h1>
+              <p className="mt-3 text-sm leading-6 text-muted">Entre para continuar suas descrições.</p>
+            </div>
+            <LoginForm />
+            <p className="mt-7 flex items-start gap-2 rounded-xl bg-[#f7f5fa] px-4 py-3 text-[11px] leading-5 text-[#8e809b]"><LockKeyhole size={14} className="mt-0.5 shrink-0" aria-hidden="true" />Use as credenciais fornecidas para acessar o ambiente de demonstração.</p>
+          </div>
+          <p className="mt-10 text-center text-[10px] text-[#b0a5b8]">© 2026 PlastiDoc · Cada detalhe importa.</p>
+        </section>
+      </div>
     </main>
   );
 }
